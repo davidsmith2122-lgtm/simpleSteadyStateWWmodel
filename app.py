@@ -5,14 +5,14 @@ st.title("Wastewater Modelling Tool")
 st.write("Simple steady-state MLE calculator")
 inputs = {}
 
-st.header("1. Design and operating conditions")
+st.header("1. " + 'Design and operating conditions')
 inputs['influent_flow'] = st.number_input('Influent flow (ML/day)', value=float(DEFAULTS['influent_flow']), format="%.5f")
 inputs['temperature'] = st.number_input('Temperature (°C)', value=float(DEFAULTS['temperature']), format="%.5f")
 inputs['mixed_liquor_recycle'] = st.number_input('Mixed liquor recycle ratio', value=float(DEFAULTS['mixed_liquor_recycle']), format="%.5f")
 inputs['return_sludge_recycle'] = st.number_input('Return sludge recycle ratio', value=float(DEFAULTS['return_sludge_recycle']), format="%.5f")
 inputs['dissolved_oxygen'] = st.number_input('Dissolved oxygen (mg/L)', value=float(DEFAULTS['dissolved_oxygen']), format="%.5f")
 
-st.header(2 + ". " + 'Influent characteristics')
+st.header("2. " + 'Influent characteristics')
 inputs['readily_biodegradable_cod'] = st.number_input('Readily biodegradable COD', value=float(DEFAULTS['readily_biodegradable_cod']), format="%.5f")
 inputs['slowly_biodegradable_cod'] = st.number_input('Slowly biodegradable COD', value=float(DEFAULTS['slowly_biodegradable_cod']), format="%.5f")
 inputs['inert_soluble_cod'] = st.number_input('Non-biodegradable soluble COD', value=float(DEFAULTS['inert_soluble_cod']), format="%.5f")
@@ -24,11 +24,11 @@ inputs['vss_nitrogen_fraction'] = st.number_input('Vss nitrogen fraction', value
 inputs['soluble_tkn'] = st.number_input('Soluble tkn', value=float(DEFAULTS['soluble_tkn']), format="%.5f")
 inputs['influent_ammonia'] = st.number_input('Influent ammonia', value=float(DEFAULTS['influent_ammonia']), format="%.5f")
 
-st.header(3 + ". " + 'Carbon dosing')
+st.header("3. " + 'Carbon dosing')
 inputs['carbon_source'] = st.selectbox('Carbon source', ['Methanol', 'Liquid Sucrose'], index=0)
 inputs['carbon_dose'] = st.number_input('Carbon dose (L/day)', value=float(DEFAULTS['carbon_dose']), format="%.5f")
 
-st.header(4 + ". " + 'Biological parameters')
+st.header("4. " + 'Biological parameters')
 inputs['heterotrophic_yield'] = st.number_input('Heterotrophic yield', value=float(DEFAULTS['heterotrophic_yield']), format="%.5f")
 inputs['vss_yield'] = st.number_input('Vss yield', value=float(DEFAULTS['vss_yield']), format="%.5f")
 inputs['endogenous_residue_fraction'] = st.number_input('Endogenous residue fraction', value=float(DEFAULTS['endogenous_residue_fraction']), format="%.5f")
@@ -37,14 +37,14 @@ inputs['srt_safety_factor'] = st.number_input('Srt safety factor', value=float(D
 inputs['anoxic_fraction'] = st.number_input('Anoxic fraction', value=float(DEFAULTS['anoxic_fraction']), format="%.5f")
 inputs['selected_srt'] = st.number_input('Selected srt (days)', value=float(DEFAULTS['selected_srt']), format="%.5f")
 
-st.header(5 + ". " + 'Reactor sizing')
+st.header("5. " + 'Reactor sizing')
 inputs['sizing_basis'] = st.selectbox('Size reactor by', ['MLSS', 'Volume'], index=0)
 inputs['target_mlss'] = st.number_input('Target mlss (mg/L)', value=float(DEFAULTS['target_mlss']), format="%.5f")
 inputs['reactor_depth_for_mlss'] = st.number_input('Reactor depth for mlss (m)', value=float(DEFAULTS['reactor_depth_for_mlss']), format="%.5f")
 inputs['target_reactor_volume'] = st.number_input('Target reactor volume (m³)', value=float(DEFAULTS['target_reactor_volume']), format="%.5f")
 inputs['reactor_depth_for_volume'] = st.number_input('Reactor depth for volume (m)', value=float(DEFAULTS['reactor_depth_for_volume']), format="%.5f")
 
-st.header(6 + ". " + 'Sludge handling')
+st.header("6. " + 'Sludge handling')
 inputs['waste_sludge_source'] = st.selectbox('Waste sludge from', ['RAS', 'ML'], index=0)
 inputs['thickened_sludge_fraction'] = st.number_input('Thickened sludge fraction', value=float(DEFAULTS['thickened_sludge_fraction']), format="%.5f")
 
