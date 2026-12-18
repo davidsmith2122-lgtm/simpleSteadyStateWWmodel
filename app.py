@@ -5,7 +5,7 @@ st.title("Wastewater Modelling Tool")
 st.write("Simple steady-state MLE calculator")
 inputs = {}
 
-st.header(1 + ". " + 'Design and operating conditions')
+st.header("1. Design and operating conditions")
 inputs['influent_flow'] = st.number_input('Influent flow (ML/day)', value=float(DEFAULTS['influent_flow']), format="%.5f")
 inputs['temperature'] = st.number_input('Temperature (°C)', value=float(DEFAULTS['temperature']), format="%.5f")
 inputs['mixed_liquor_recycle'] = st.number_input('Mixed liquor recycle ratio', value=float(DEFAULTS['mixed_liquor_recycle']), format="%.5f")
