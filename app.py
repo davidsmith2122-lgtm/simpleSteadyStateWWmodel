@@ -1,44 +1,80 @@
 import streamlit as st
-from model import calculate, DEFAULTS, LABELS, INPUT_ROWS
-st.set_page_config(page_title='MLE Wastewater Model',layout='wide',page_icon='💧')
-st.title('💧 MLE Wastewater Modelling Tool')
-st.caption('Steady-state process calculations translated from the Excel MLE Model worksheet. Units and calculation assumptions retained.')
-units={7:'ML/day',8:'°C',11:'mg/L',16:'mg COD/L',17:'mg COD/L',19:'mg COD/L',20:'mg COD/L',22:'mg/L',25:'mg N/L',27:'mg N/L',29:'mg N/L',30:'mg N/L',36:'L/day',61:'days',74:'mg/L',76:'m',81:'m³',82:'m',142:'fraction'}
-groups={'Design & operating conditions':[7,8,9,10,11], 'Influent COD and solids':[16,17,19,20,22], 'Influent nitrogen':[25,27,28,29,30], 'Carbon dosing':[34,36], 'Biomass kinetics':[40,41,43,44], 'Sludge age':[57,58,61], 'Reactor sizing':[74,76,81,82,87], 'Sludge handling':[124,142]}
-with st.sidebar:
- st.header('Model inputs')
- if st.button('Reset to defaults'):
-  for key in list(st.session_state):
-   if key.startswith('input_'): del st.session_state[key]
-  st.rerun()
- overrides={}
- for group,rows in groups.items():
-  with st.expander(group,expanded=group=='Design & operating conditions'):
-   for r in rows:
-    original=DEFAULTS.get(r)
-    if original is None: continue
-    label=f'{LABELS.get(r,"Parameter")} (C{r})' + (f' [{units[r]}]' if r in units else '')
-    if r==34: overrides[r]=st.selectbox(label,['Methanol','Liquid Sucrose'],index=0,key=f'input_{r}')
-    elif r==87: overrides[r]=st.selectbox(label,['MLSS','Volume'],index=['MLSS','Volume'].index(original),key=f'input_{r}')
-    elif r==124: overrides[r]=st.selectbox(label,['RAS','ML'],index=['RAS','ML'].index(original),key=f'input_{r}')
-    else: overrides[r]=st.number_input(label,value=float(original),format='%.5f',key=f'input_{r}')
+import csv, io
+from model import calculate, DEFAULTS
+st.title("Wastewater Modelling Tool")
+st.write("Simple steady-state MLE calculator")
+inputs = {}
+
+st.header(1 + ". " + 'Design and operating conditions')
+inputs['influent_flow'] = st.number_input('Influent flow (ML/day)', value=float(DEFAULTS['influent_flow']), format="%.5f")
+inputs['temperature'] = st.number_input('Temperature (°C)', value=float(DEFAULTS['temperature']), format="%.5f")
+inputs['mixed_liquor_recycle'] = st.number_input('Mixed liquor recycle ratio', value=float(DEFAULTS['mixed_liquor_recycle']), format="%.5f")
+inputs['return_sludge_recycle'] = st.number_input('Return sludge recycle ratio', value=float(DEFAULTS['return_sludge_recycle']), format="%.5f")
+inputs['dissolved_oxygen'] = st.number_input('Dissolved oxygen (mg/L)', value=float(DEFAULTS['dissolved_oxygen']), format="%.5f")
+
+st.header(2 + ". " + 'Influent characteristics')
+inputs['readily_biodegradable_cod'] = st.number_input('Readily biodegradable COD', value=float(DEFAULTS['readily_biodegradable_cod']), format="%.5f")
+inputs['slowly_biodegradable_cod'] = st.number_input('Slowly biodegradable COD', value=float(DEFAULTS['slowly_biodegradable_cod']), format="%.5f")
+inputs['inert_soluble_cod'] = st.number_input('Non-biodegradable soluble COD', value=float(DEFAULTS['inert_soluble_cod']), format="%.5f")
+inputs['inert_particulate_cod'] = st.number_input('Non-biodegradable particulate COD', value=float(DEFAULTS['inert_particulate_cod']), format="%.5f")
+inputs['influent_iss'] = st.number_input('Influent iss', value=float(DEFAULTS['influent_iss']), format="%.5f")
+inputs['influent_tkn'] = st.number_input('Influent tkn', value=float(DEFAULTS['influent_tkn']), format="%.5f")
+inputs['inert_soluble_organic_n'] = st.number_input('Inert soluble organic n', value=float(DEFAULTS['inert_soluble_organic_n']), format="%.5f")
+inputs['vss_nitrogen_fraction'] = st.number_input('Vss nitrogen fraction', value=float(DEFAULTS['vss_nitrogen_fraction']), format="%.5f")
+inputs['soluble_tkn'] = st.number_input('Soluble tkn', value=float(DEFAULTS['soluble_tkn']), format="%.5f")
+inputs['influent_ammonia'] = st.number_input('Influent ammonia', value=float(DEFAULTS['influent_ammonia']), format="%.5f")
+
+st.header(3 + ". " + 'Carbon dosing')
+inputs['carbon_source'] = st.selectbox('Carbon source', ['Methanol', 'Liquid Sucrose'], index=0)
+inputs['carbon_dose'] = st.number_input('Carbon dose (L/day)', value=float(DEFAULTS['carbon_dose']), format="%.5f")
+
+st.header(4 + ". " + 'Biological parameters')
+inputs['heterotrophic_yield'] = st.number_input('Heterotrophic yield', value=float(DEFAULTS['heterotrophic_yield']), format="%.5f")
+inputs['vss_yield'] = st.number_input('Vss yield', value=float(DEFAULTS['vss_yield']), format="%.5f")
+inputs['endogenous_residue_fraction'] = st.number_input('Endogenous residue fraction', value=float(DEFAULTS['endogenous_residue_fraction']), format="%.5f")
+inputs['cod_vss_ratio'] = st.number_input('Cod vss ratio', value=float(DEFAULTS['cod_vss_ratio']), format="%.5f")
+inputs['srt_safety_factor'] = st.number_input('Srt safety factor', value=float(DEFAULTS['srt_safety_factor']), format="%.5f")
+inputs['anoxic_fraction'] = st.number_input('Anoxic fraction', value=float(DEFAULTS['anoxic_fraction']), format="%.5f")
+inputs['selected_srt'] = st.number_input('Selected srt (days)', value=float(DEFAULTS['selected_srt']), format="%.5f")
+
+st.header(5 + ". " + 'Reactor sizing')
+inputs['sizing_basis'] = st.selectbox('Size reactor by', ['MLSS', 'Volume'], index=0)
+inputs['target_mlss'] = st.number_input('Target mlss (mg/L)', value=float(DEFAULTS['target_mlss']), format="%.5f")
+inputs['reactor_depth_for_mlss'] = st.number_input('Reactor depth for mlss (m)', value=float(DEFAULTS['reactor_depth_for_mlss']), format="%.5f")
+inputs['target_reactor_volume'] = st.number_input('Target reactor volume (m³)', value=float(DEFAULTS['target_reactor_volume']), format="%.5f")
+inputs['reactor_depth_for_volume'] = st.number_input('Reactor depth for volume (m)', value=float(DEFAULTS['reactor_depth_for_volume']), format="%.5f")
+
+st.header(6 + ". " + 'Sludge handling')
+inputs['waste_sludge_source'] = st.selectbox('Waste sludge from', ['RAS', 'ML'], index=0)
+inputs['thickened_sludge_fraction'] = st.number_input('Thickened sludge fraction', value=float(DEFAULTS['thickened_sludge_fraction']), format="%.5f")
+
+st.header("Results")
 try:
- c=calculate(overrides)
-except ValueError as e:
- st.error(str(e));st.stop()
-def fmt(r):
- x=c[r];return f'{x:,.3f}' if isinstance(x,(int,float)) else str(x)
-st.subheader('Key results')
-metrics=[(111,'Effluent TN','mg/L'),(118,'Oxygen requirement','kg/day'),(88,'Selected reactor volume','m³'),(89,'Selected MLSS','mg/L'),(122,'Sludge production','kg/day'),(143,'Thickened sludge','m³/day')]
-for start in (0,3):
- cols=st.columns(3)
- for col,(r,name,unit) in zip(cols,metrics[start:start+3]):col.metric(name,fmt(r)+' '+unit)
-st.divider()
-outputs={'SRT and biomass':[59,60,64,65,66,67,68,69,70], 'Reactor sizing':[75,77,78,83,84,85,88,89], 'Nitrification and denitrification':[92,93,94,95,96,97,100,101,102,105,106,107,108,109,110,111], 'Oxygen demand':[114,115,116,117,118], 'Sludge handling':[121,122,123,127,128,129,132,133,134,137,138,139,143]}
-for title,rows in outputs.items():
- with st.expander(title,expanded=title=='Nitrification and denitrification'):
-  st.dataframe([{'Cell':f'C{r}','Parameter':LABELS.get(r,''),'Value':fmt(r)} for r in rows],hide_index=True,use_container_width=True)
-import csv,io
-buf=io.StringIO();writer=csv.writer(buf);writer.writerow(['Cell','Parameter','Value']);writer.writerows((f'C{r}',LABELS.get(r,''),value) for r,value in sorted(c.items()))
-st.download_button('Download results (CSV)',buf.getvalue(),'mle_results.csv','text/csv')
-st.info('Engineering check: This is a direct translation of the spreadsheet calculation logic, not an independently calibrated or verified process model. Check input validity, mass balances and model applicability before design use.')
+    results = calculate(inputs)
+except ValueError as error:
+    st.error(str(error))
+    st.stop()
+st.subheader('Reactor and biomass')
+st.write(f"**Minimum srt:** {results['minimum_srt']:,.2f} days")
+st.write(f"**Minimum srt with safety:** {results['minimum_srt_with_safety']:,.2f} days")
+st.write(f"**Selected reactor volume:** {results['selected_reactor_volume']:,.2f} m³")
+st.write(f"**Selected mlss:** {results['selected_mlss']:,.2f} mg/L")
+st.write(f"**Total sludge mass:** {results['total_sludge_mass']:,.2f} kg")
+st.subheader('Nitrogen')
+st.write(f"**Effluent ammonia:** {results['effluent_ammonia']:,.2f} mg/L")
+st.write(f"**Effluent nitrate:** {results['effluent_nitrate']:,.2f} mg/L")
+st.write(f"**Effluent tkn final:** {results['effluent_tkn_final']:,.2f} mg/L")
+st.write(f"**Effluent total n:** {results['effluent_total_n']:,.2f} mg/L")
+st.subheader('Oxygen and sludge')
+st.write(f"**Total oxygen demand:** {results['total_oxygen_demand']:,.2f} kg/day")
+st.write(f"**Daily sludge production:** {results['daily_sludge_production']:,.2f} kg/day")
+st.write(f"**Selected waste volume:** {results['selected_waste_volume']:,.2f} m³/day")
+st.write(f"**Thickened sludge volume:** {results['thickened_sludge_volume']:,.2f} m³/day")
+
+output = io.StringIO()
+writer = csv.writer(output)
+writer.writerow(["Parameter", "Value"])
+for name, value in results.items():
+    writer.writerow([name.replace("_", " ").title(), value])
+st.download_button("Download results as CSV", output.getvalue(), "wastewater_results.csv", "text/csv")
+st.caption("Preliminary steady-state model. Verify engineering assumptions before design use.")
